@@ -20,7 +20,7 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="brand" href="./" aria-label="Rhaz home"><span class="brand-mark" aria-hidden="true">R</span><span>Rhaz</span></a>
+    <a class="brand" href="./" aria-label="Rhaz home"><span class="brand-mark" aria-hidden="true">R.</span><span>Rhaz</span></a>
     <nav class="nav" aria-label="Main navigation">
       <a href="#features">The library</a>
       <a href="#devices">Your devices</a>
@@ -33,46 +33,51 @@
     <section class="hero wrap">
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-rule"></span> A DIGITAL READING ROOM</p>
-        <h1>Your books.<br><em>A shelf of your own.</em></h1>
+        <h1>Your books.<br><em>A shelf of <span>your own.</span></em></h1>
         <p class="intro">Bring your reading together in a calm, tactile library. Add the books you already have, pick one up, and find your place again.</p>
         <div class="hero-actions">
-          <a id="primary-action" class="button primary" href="./app/">Open the web app <span aria-hidden="true">↗</span></a>
-          <a id="windows-action" class="button secondary" href="https://github.com/aamoriino-coder/rhaz/releases/download/v1.1.0/Rhaz-Windows-Portable.exe">Get Rhaz for Windows <span aria-hidden="true">↓</span></a>
+          <a id="primary-action" class="button primary" href="./app/">Open web app <span aria-hidden="true">↗</span></a>
+          <a id="windows-action" class="hero-windows" href="https://github.com/aamoriino-coder/rhaz/releases/download/v1.1.0/Rhaz-Windows-Portable.exe">Windows desktop app <span>· 408 MB ↓</span></a>
         </div>
         <div class="trust-line"><span class="trust-dot"></span><span>Your books stay in your browser. No account needed.</span></div>
       </div>
 
       <figure class="hero-product">
-        <div class="product-window">
-          <div class="window-top"><div class="window-brand"><span class="mini-mark">R</span> Rhaz <span class="window-context">MY LIBRARY</span></div><div class="window-controls"><i></i><i></i><i></i></div></div>
-          <img src="./media/library-shelf.webp" alt="Rhaz displaying sample books on its virtual bookshelf" width="1440" height="850" fetchpriority="high">
-          <div class="photo-note"><span class="note-symbol" aria-hidden="true">✳</span><span><strong>A shelf that feels like yours</strong><small>A sample library in Rhaz</small></span></div>
-        </div>
+        <a class="product-link" href="./app/" aria-label="Open Rhaz and explore the sample library"><div class="product-window">
+          <div class="window-top"><div class="window-brand"><span class="mini-mark">R.</span> Rhaz <span class="window-context">MY LIBRARY</span></div><div class="window-controls"><i></i><i></i><i></i></div></div>
+          <img src="./media/library-hero.webp" alt="Rhaz displaying sample books on its virtual bookshelf" width="1200" height="840" fetchpriority="high">
+          <div class="photo-note"><span class="note-symbol" aria-hidden="true">R.</span><span><strong>A shelf that feels like yours</strong><small>Click to open the sample library ↗</small></span></div>
+        </div></a>
         <figcaption class="hero-caption"><span>01</span> YOUR LIBRARY, READY WHEN YOU ARE</figcaption>
       </figure>
     </section>
 
     <section class="platform-band" aria-label="Available platforms">
-      <div class="wrap platform-inner"><span>Read wherever you settle in</span><div><span class="platform-item"><b>○</b> iPhone &amp; iPad</span><span class="platform-item"><b>◉</b> Android</span><span class="platform-item"><b>▱</b> Mac</span><span class="platform-item"><b>⊞</b> Windows</span></div></div>
+      <div class="wrap platform-inner"><span>Read wherever you settle in</span><div>
+        <span class="platform-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg> iPhone &amp; iPad</span>
+        <span class="platform-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="14" height="15" rx="3"/><path d="M8 6 6.5 3.5M16 6l1.5-2.5M8.5 11v.01M15.5 11v.01M9 16h6"/></svg> Android</span>
+        <span class="platform-item"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.8"/><path d="M2 20h20l-2-4H4l-2 4z"/></svg> Mac</span>
+        <span class="platform-item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8-1v7H3V5zm10-1 8-1v8h-8V4zM3 13h8v7l-8-1v-6zm10 0h8v8l-8-1v-7z"/></svg> Windows</span>
+      </div></div>
     </section>
 
     <section class="intro-section wrap" id="features">
-      <div class="section-heading"><p class="eyebrow"><span class="eyebrow-rule"></span> MADE FOR THE NEXT CHAPTER</p><h2>A library you can<br><em>make your own.</em></h2></div>
+      <div class="section-heading"><h2>A library you can<br><em>make your own.</em></h2></div>
       <p class="section-lede">Somewhere between a bookshelf and a reader, Rhaz keeps the small things that help you stay with a book.</p>
     </section>
 
     <section class="feature feature-shelf wrap">
-      <div class="feature-image image-shelf"><img src="./media/library-shelf.webp" alt="Sample books arranged on a wooden Rhaz bookshelf" width="1440" height="850" loading="lazy"><span class="image-label">THE BOOKSHELF</span></div>
+      <div class="feature-image image-shelf"><img src="./media/library-shelf.webp" alt="Sample books arranged on a wooden Rhaz bookshelf" width="1440" height="850" loading="lazy"></div>
       <div class="feature-copy"><span class="feature-index">01 / KEEP</span><h3>Bring your own books.</h3><p>Add PDFs, EPUBs and text from your device. They settle onto your shelf, ready to read, sort and return to.</p><ul class="tick-list"><li>Import books or a whole folder</li><li>Find your place from the shelf</li><li>Pick up where you left off</li></ul></div>
     </section>
 
     <section class="feature feature-reader wrap">
       <div class="feature-copy"><span class="feature-index">02 / READ</span><h3>A page made for staying.</h3><p>Open a book into a quiet reading space. Turn pages, adjust the type, and bring the words closer when you need to.</p><ul class="tick-list"><li>Two-page and close reading views</li><li>Pen, pencil and highlighters</li><li>Bookmarks and book search</li></ul></div>
-      <div class="feature-image image-reader"><img src="./media/reader-open.webp" alt="An open book displayed in Rhaz's immersive reader" width="1440" height="810" loading="lazy"><span class="image-label">THE READING ROOM</span></div>
+      <div class="feature-image image-reader"><img src="./media/reader-open.webp" alt="An open book displayed in Rhaz's immersive reader" width="1440" height="810" loading="lazy"></div>
     </section>
 
     <section class="feature feature-notes wrap">
-      <div class="feature-image image-index"><img src="./media/book-index.webp" alt="Rhaz page thumbnails make it easy to find a place in a book" width="1000" height="590" loading="lazy"><span class="image-label">YOUR PLACE IN THE BOOK</span></div>
+      <div class="feature-image image-index"><img src="./media/book-index.webp" alt="Rhaz page thumbnails make it easy to find a place in a book" width="1000" height="590" loading="lazy"></div>
       <div class="feature-copy"><span class="feature-index">03 / REMEMBER</span><h3>Leave a little marker.</h3><p>Your page, notes and reading progress wait on this device. Keep a bookmark for the line you want to find again.</p><ul class="tick-list"><li>Reading progress on the shelf</li><li>Page thumbnails and saved marks</li><li>Backup and restore your library</li></ul></div>
     </section>
 
@@ -80,12 +85,18 @@
       <div class="wrap">
         <div class="install-heading"><div><p class="eyebrow"><span class="eyebrow-rule"></span> TAKE IT WITH YOU</p><h2>Settle in on<br><em>your device.</em></h2></div><p>Rhaz opens right in your browser. Add it to your home screen or dock for a familiar, app-like place to read.</p></div>
         <div class="device-grid">
-          <article class="device-card"><span class="device-glyph apple" aria-hidden="true">○</span><div><h3>iPhone &amp; iPad</h3><p>Open Rhaz in Safari. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p></div><a href="./app/" aria-label="Open the Rhaz web app for iPhone and iPad">Open Rhaz <span aria-hidden="true">↗</span></a></article>
-          <article class="device-card"><span class="device-glyph" aria-hidden="true">◉</span><div><h3>Android</h3><p>Open Rhaz in Chrome. Tap the menu, then choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p></div><a href="./app/" aria-label="Open the Rhaz web app for Android">Open Rhaz <span aria-hidden="true">↗</span></a></article>
-          <article class="device-card"><span class="device-glyph" aria-hidden="true">▱</span><div><h3>Mac</h3><p>Open in Safari and choose <strong>File → Add to Dock</strong>. Chrome offers an install option from its menu.</p></div><a href="./app/" aria-label="Open the Rhaz web app for Mac">Open Rhaz <span aria-hidden="true">↗</span></a></article>
-          <article class="device-card device-windows"><span class="device-glyph" aria-hidden="true">⊞</span><div><h3>Windows</h3><p>Get the portable app for 64-bit Windows. Download and open it without running an installer.</p></div><a href="https://github.com/aamoriino-coder/rhaz/releases/download/v1.1.0/Rhaz-Windows-Portable.exe">Download <span aria-hidden="true">↓</span></a></article>
-        <div class="release-meta"><span>Rhaz for Windows · v1.1.0 · 64-bit</span><span>408 MB</span><a href="https://github.com/aamoriino-coder/rhaz/releases/tag/v1.1.0">View release ↗</a></div>
-        <div class="checksum"><div><span>SHA-256</span><code id="checksum-value">41c9b4a44545de98417b305ea4bd8a31a727f1009691a9943d754ff795539878</code></div><button id="copy-checksum" type="button">Copy checksum</button></div>
+          <div class="device-strip">
+            <article class="device-card"><svg class="device-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/></svg><div><h3>iPhone &amp; iPad</h3><p>Open in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p></div><a href="./app/" aria-label="Open the Rhaz web app for iPhone and iPad">Open Rhaz <span aria-hidden="true">↗</span></a></article>
+            <article class="device-card"><svg class="device-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="14" height="15" rx="3"/><path d="M8 6 6.5 3.5M16 6l1.5-2.5M8.5 11v.01M15.5 11v.01M9 16h6"/></svg><div><h3>Android</h3><p>Open in Chrome and choose <strong>Install app</strong> from the menu.</p></div><a href="./app/" aria-label="Open the Rhaz web app for Android">Open Rhaz <span aria-hidden="true">↗</span></a></article>
+            <article class="device-card"><svg class="device-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.8"/><path d="M2 20h20l-2-4H4l-2 4z"/></svg><div><h3>Mac</h3><p>In Safari, choose <strong>File → Add to Dock</strong>.</p></div><a href="./app/" aria-label="Open the Rhaz web app for Mac">Open Rhaz <span aria-hidden="true">↗</span></a></article>
+          </div>
+          <article class="device-windows">
+            <svg class="device-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8-1v7H3V5zm10-1 8-1v8h-8V4zM3 13h8v7l-8-1v-6zm10 0h8v8l-8-1v-7z"/></svg>
+            <div class="windows-copy"><span class="feature-index">DESKTOP EDITION · 64-BIT</span><h3>For a deeper reading room.</h3><p>Download the portable Windows app. No installer required.</p></div>
+            <a class="windows-download" href="https://github.com/aamoriino-coder/rhaz/releases/download/v1.1.0/Rhaz-Windows-Portable.exe">Download Rhaz <span aria-hidden="true">↓</span></a>
+            <div class="windows-meta"><span>v1.1.0</span><span>408 MB</span><a href="https://github.com/aamoriino-coder/rhaz/releases/tag/v1.1.0">Release notes ↗</a></div>
+            <details class="verify"><summary>Verify download (SHA-256)</summary><div class="verify-content"><code id="checksum-value">41c9b4a44545de98417b305ea4bd8a31a727f1009691a9943d754ff795539878</code><button id="copy-checksum" type="button">Copy</button></div></details>
+          </article>
         </div>
       </div>
     </section>
@@ -112,6 +123,6 @@
     </section>
   </main>
 
-  <footer class="footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><span class="brand-mark" aria-hidden="true">R</span><span>Rhaz</span></a><p>A quiet shelf for the books you already love.</p><div class="footer-links"><a href="./app/">Web app</a><a href="https://github.com/aamoriino-coder/rhaz">GitHub project</a><a href="https://github.com/aamoriino-coder/rhaz/releases/tag/v1.1.0">Windows release</a><a href="#faq">FAQ</a></div></div><div class="wrap footer-bottom"><span>Rhaz · v1.1.0</span><span>Made for a slower page.</span></div></footer>
+  <footer class="footer"><div class="wrap footer-main"><a class="brand footer-brand" href="./"><span class="brand-mark" aria-hidden="true">R.</span><span>Rhaz</span></a><p>A quiet shelf for the books you already love.</p><div class="footer-links"><a href="./app/">Web app</a><a href="https://github.com/aamoriino-coder/rhaz">GitHub project</a><a href="https://github.com/aamoriino-coder/rhaz/releases/tag/v1.1.0">Windows release</a><a href="#faq">FAQ</a></div></div><div class="wrap footer-bottom"><span>Rhaz · v1.1.0</span><span>Made for a slower page.</span></div></footer>
 </body>
 </html>

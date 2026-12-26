@@ -518,6 +518,9 @@ export class InkLayer {
       rp: p,
       st: tilt,
     };
+    // While a mark is moving, favour a quick onscreen preview. The faithful pencil grain and chisel
+    // geometry are applied to the committed stroke immediately on lift.
+    stroke.preview = true;
     this.last = { page, at: performance.now() };
     const l = this.layers.get(page);
     if (l && !l.base) {
@@ -574,6 +577,7 @@ export class InkLayer {
     if (!L) return;
     L.pred = null; // the predicted points were only for show
     const { page, stroke } = L;
+    stroke.preview = false;
     // catch up with where the pencil actually lifted
     const pts = stroke.pts;
     const du = L.ru - pts[pts.length - 2];
@@ -963,6 +967,7 @@ export function strokePolygons(s, W, H) {
 export function drawStroke(ctx, s, W, H, clip = null) {
   const look = strokeLook(s);
   if (!s.pts || s.pts.length < 2) return;
+  if (s.preview) return drawStrokePreview(ctx, s, look, W, H);
   if (look.kind === 'pencil') return drawGraphite(ctx, s, look, W, H, clip);
   const polys = strokePolygons(s, W, H);
   ctx.save();
@@ -975,6 +980,33 @@ export function drawStroke(ctx, s, W, H, clip = null) {
     ctx.closePath();
   }
   ctx.fill('nonzero');
+  ctx.restore();
+}
+
+/** A low-cost live trace; the detailed paper grain and nib shape are restored when the stroke is committed. */
+function drawStrokePreview(ctx, s, look, W, H) {
+  const p = s.pts;
+  const n = p.length >> 1;
+  if (!n) return;
+  ctx.save();
+  ctx.globalAlpha = look.alpha;
+  ctx.strokeStyle = `rgb(${look.rgb.join(',')})`;
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const wf = s.wf;
+  const last = wf && wf.length ? wf[wf.length - 1] : 1;
+  ctx.lineWidth = Math.max(1, s.w * W * last);
+  if (n === 1) {
+    ctx.beginPath();
+    ctx.arc(p[0] * W, p[1] * H, ctx.lineWidth * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(p[0] * W, p[1] * H);
+    for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] * W, p[i + 1] * H);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

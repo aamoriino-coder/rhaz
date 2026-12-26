@@ -2,4 +2,5 @@
   <rect x="2" y="2" width="44" height="44" rx="10" fill="#26382e"/>
   <path d="M12 10v28" stroke="#b68a4b" stroke-width="3" stroke-linecap="round"/>
   <path d="M17 11h9c7 0 11 3 11 9 0 4-2 7-6 8l8 10h-7l-7-9h-3v9h-5V11zm5 5v8h4c4 0 6-1 6-4s-2-4-6-4h-4z" fill="#f3f0e8"/>
+  <circle cx="37" cy="36" r="2.3" fill="#c6c995"/>
 </svg>
