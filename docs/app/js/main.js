@@ -143,7 +143,7 @@ class App {
     this.magnifier = new Loupe();
     this.shelf.onSelect = (e) => this.onSelect(e);
     this.setTheme(null, true);
-    this.setWallpaper(this.wallpaper, true);
+    void this.loadWallpaper();
     this.artSlideshow.start();
     if (this.artSlideshow.active && this.roomScene.settings.video) this.roomScene.set('video', false);
     this.ui.setSortLabel(this.arrangeLabel());
@@ -842,14 +842,60 @@ class App {
     this.shelf.setPlank(this.plank, this.theme === 'dark');
   }
 
-  setWallpaper(key, silent = false) {
-    this.wallpaper = '';
-    delete document.body.dataset.wallpaper;
-    document.body.style.removeProperty('--wallpaper-image');
-    setPref('wallpaper', '');
-    if (this.renderer) this.renderer.setClearColor(this.palette.bg, 1);
+  setWallpaper(blob, silent = false) {
+    if (this.wallpaperUrl) URL.revokeObjectURL(this.wallpaperUrl);
+    this.wallpaperUrl = blob ? URL.createObjectURL(blob) : '';
+    this.wallpaper = this.wallpaperUrl;
+    if (this.wallpaperUrl) {
+      document.body.dataset.wallpaper = 'custom';
+      document.body.style.setProperty('--wallpaper-image', `url("${this.wallpaperUrl}")`);
+    } else {
+      delete document.body.dataset.wallpaper;
+      document.body.style.removeProperty('--wallpaper-image');
+    }
+    setPref('wallpaper', this.wallpaperUrl ? 'custom' : '');
+    if (this.renderer) this.renderer.setClearColor(this.wallpaper ? 0x000000 : this.palette.bg, this.wallpaper ? 0 : 1);
     if (this.stage) this.stage.mesh.visible = true;
     if (!silent) this.invalidate();
+  }
+
+  async loadWallpaper() {
+    try {
+      const blob = await store.getStoredImage('library-wallpaper');
+      if (blob) this.setWallpaper(blob);
+    } catch (err) { console.warn('Could not load saved background', err); }
+  }
+
+  async setCustomWallpaper(file) {
+    if (!file) return;
+    let sourceUrl = '';
+    try {
+      if (!file.type.startsWith('image/')) throw Error('Choose an image file');
+      sourceUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = sourceUrl;
+      await image.decode();
+      const scale = Math.min(1, 2560 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
+      if (!blob) blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+      if (!blob) throw Error('This image could not be saved');
+      await store.setStoredImage('library-wallpaper', blob);
+      this.setWallpaper(blob);
+      this.ui.toast('Library background updated');
+    } catch (err) { this.ui.toast('Could not use that image: ' + err.message, 6000); }
+    finally { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }
+  }
+
+  async clearCustomWallpaper() {
+    try {
+      await store.deleteStoredImage('library-wallpaper');
+      this.setWallpaper(null);
+      this.ui.toast('Default background restored');
+    } catch (err) { this.ui.toast('Could not restore background: ' + err.message, 6000); }
   }
 
   selectBook(id) {

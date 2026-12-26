@@ -132,6 +132,23 @@ export function getCover(id) {
   return tx(['covers'], 'readonly', (t) => reqP(t.objectStore('covers').get(id))).then((r) => r && r.blob);
 }
 
+export function setCover(id, blob) {
+  return tx(['covers'], 'readwrite', (t) => t.objectStore('covers').put({ id, blob }));
+}
+
+/** User selected app images share the existing blob store and remain on this device. */
+export function setStoredImage(id, blob) {
+  return tx(['covers'], 'readwrite', (t) => t.objectStore('covers').put({ id: `app-image:${id}`, blob }));
+}
+
+export function getStoredImage(id) {
+  return tx(['covers'], 'readonly', (t) => reqP(t.objectStore('covers').get(`app-image:${id}`))).then((r) => r && r.blob);
+}
+
+export function deleteStoredImage(id) {
+  return tx(['covers'], 'readwrite', (t) => t.objectStore('covers').delete(`app-image:${id}`));
+}
+
 export async function deleteBook(id) {
   drop(id);
   dropText(id);
