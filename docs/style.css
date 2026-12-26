@@ -32,3 +32,5 @@ article{border:1px solid var(--line);background:#202721;border-radius:14px;paddi
 article b{color:var(--gold);font-size:12px;letter-spacing:.15em}h3{font-size:25px;margin:8px 0}article p{color:var(--muted);font-size:15px}
 footer{padding-top:18px;padding-bottom:26px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
 @media(max-width:720px){.top,main,footer{padding-left:20px;padding-right:20px}.hero{grid-template-columns:1fr;padding:42px 0 20px;gap:8px}.display{height:300px}.book{width:145px;height:210px}.ledge{bottom:21px}.cards{grid-template-columns:1fr}.top{height:66px}}
+
+.webapp{display:inline-flex;align-items:center;gap:8px;margin:30px 10px 0 0;padding:15px 22px;border:1px solid var(--gold);color:var(--gold);border-radius:10px;text-decoration:none;font-weight:700}.webapp:hover{background:#30382d}.webapp:focus-visible{outline:3px solid white;outline-offset:4px}.webapp + .download{margin-top:12px}

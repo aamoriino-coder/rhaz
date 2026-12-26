@@ -1,0 +1,32 @@
+/* Touch-sized controls and safe-area spacing for installed web apps. */
+@media (pointer: coarse) {
+  #bar { left: max(6px, var(--l)); right: max(6px, var(--r)); }
+  #bar .ib { min-width: 40px; }
+  .pop, .panel { max-width: calc(100vw - 12px); }
+  #tray { bottom: calc(var(--b) + 6px); }
+  #stage { touch-action: none; }
+}
+@media (max-width: 380px) {
+  #bar .ib { min-width: 36px; padding-left: 3px; padding-right: 3px; }
+  #bar .cap { gap: 2px; }
+}
+
+/* Keep page navigation visible on narrow screens. */
+@media (max-width: 640px) {
+  #tray #rb-prev, #tray #rb-next {
+    display: inline-flex;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--fg);
+    box-shadow: var(--lift);
+  }
+  #tray #rb-prev { left: 0; }
+  #tray #rb-next { right: 0; }
+}
