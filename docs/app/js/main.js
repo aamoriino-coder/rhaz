@@ -1341,6 +1341,21 @@ class App {
     }
   }
 
+  /** Import Rhaz's bundled, original sample and open it straight into the reader. */
+  async openSample() {
+    try {
+      const response = await fetch(new URL('../sample/quiet-page.txt', import.meta.url));
+      if (!response.ok) throw new Error('The sample book could not be loaded.');
+      const file = new File([await response.blob()], 'A Quiet Page - Rhaz Sample.md', { type: 'text/markdown' });
+      await this.addFiles([file]);
+      const entry = this.shelf.entries[this.shelf.selected];
+      if (entry) this.openSelected();
+    } catch (error) {
+      console.error('sample book', error);
+      this.ui.toast(error.message || 'The sample book could not be opened.', 5000);
+    }
+  }
+
   toggleMagnifier() {
     this.magnifier.enabled = !this.magnifier.enabled;
     if (this.magnifier.enabled) this.magnifier.point(this.width / 2, this.height / 2, true);

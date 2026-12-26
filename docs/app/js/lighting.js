@@ -41,7 +41,7 @@ function defaults() {
     s[id].brightness = L.brightness[2];
     if (L.liveliness) s[id].liveliness = L.liveliness[2];
   }
-  return { choice: 'candle', room: null, day: 1, dark: false, settings: s };
+  return { choice: 'candle', room: null, candleUntil: 0, day: 1, dark: false, settings: s };
 }
 
 export const DIM = [0.2, 1]; // how far the day can be turned down when no light is on
@@ -77,6 +77,7 @@ export class Lighting {
       if (saved) {
         if (LIGHTS[saved.choice]) d.choice = saved.choice;
         if (LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
+        if (Number.isFinite(saved.candleUntil)) d.candleUntil = saved.candleUntil;
         if (saved.day >= DIM[0] && saved.day <= DIM[1]) d.day = saved.day;
         d.dark = !!saved.dark;
         for (const id in d.settings) Object.assign(d.settings[id], (saved.settings || {})[id] || {});
@@ -97,9 +98,18 @@ export class Lighting {
   /** At start-up: the room light that was on last time comes back on. */
   restore() {
     this.dayMoved = this.store.day < 1;
-    if (!this.store.room) return;
-    this.stand(this.source(this.store.room));
-    this.source(this.store.room).start(Infinity);
+    if (this.store.room) {
+      this.stand(this.source(this.store.room));
+      this.source(this.store.room).start(Infinity);
+    }
+    const remaining = (this.store.candleUntil - Date.now()) / 1000;
+    if (remaining > 0) {
+      this.stand(this.candle);
+      this.candle.start(remaining);
+    } else if (this.store.candleUntil) {
+      this.store.candleUntil = 0;
+      this.save();
+    }
   }
 
   get choice() {
@@ -209,10 +219,16 @@ export class Lighting {
     this.sittingStart = this.pagesRead;
     if (!this.candleLit) this.stand(this.candle);
     this.candle.start(minutes * 60);
+    this.store.candleUntil = Date.now() + minutes * 60_000;
+    this.save();
     this.app.invalidate();
   }
   addCandleTime(minutes) {
-    if (this.candleLit) this.candleLit.addTime(minutes * 60);
+    if (this.candleLit) {
+      this.candleLit.addTime(minutes * 60);
+      this.store.candleUntil += minutes * 60_000;
+      this.save();
+    }
   }
   snuffCandle() {
     if (this.sources.candle) this.sources.candle.stop('snuffed');
@@ -225,6 +241,8 @@ export class Lighting {
   /** The candle went out (burned down or put out): how the sitting went. */
   onSourceDone(s, { reason, minutes }) {
     if (s.id !== 'candle') return;
+    this.store.candleUntil = 0;
+    this.save();
     const pages = Math.max(0, this.pagesRead - this.sittingStart);
     const L = LIGHTS.candle;
     const pp = `${pages} page${pages === 1 ? '' : 's'}`;

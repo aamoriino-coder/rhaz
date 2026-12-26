@@ -1824,9 +1824,26 @@ body[data-mode='reading']:not([data-chrome='hidden']) #toast {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 14px;
+  padding: 32px;
+  text-align: center;
   z-index: 5;
   pointer-events: none;
+}
+#empty h1 {
+  margin: 0;
+  color: var(--ink, #28251f);
+  font: 400 clamp(30px, 4vw, 52px)/1.08 var(--serif, Georgia, serif);
+}
+#empty p {
+  max-width: 36rem;
+  margin: 0 0 8px;
+  color: var(--muted, #777267);
+  font-size: 15px;
+}
+#empty-demo {
+  min-height: 48px;
+  padding: 0 24px;
 }
 #empty button {
   pointer-events: auto;

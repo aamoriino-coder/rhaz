@@ -13,6 +13,16 @@ export class ShelfUI {
     $('add-folder-btn').addEventListener('click', folder);
     $('empty-add').addEventListener('click', files);
     $('empty-folder').addEventListener('click', folder);
+    $('empty-demo').addEventListener('click', (event) => {
+      const button = event.currentTarget;
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = 'Preparing your sample…';
+      void app.openSample().finally(() => {
+        button.disabled = false;
+        button.textContent = 'Read the sample book';
+      });
+    });
 
     $('sort-btn').addEventListener('click', () => this.toggleArrangePop());
     const menu = (box, list, attr) =>
