@@ -30,6 +30,7 @@ import { showDialog, restoreSummary, artworkSettings } from './library-tools.js'
 import { Ambience } from './ambience.js';
 import { ReadingRoom } from './reading-room.js';
 import { ArtSlideshow } from './art-slideshow.js';
+import { lookupMissingCovers } from './cover-catalog.js';
 
 const DEG = Math.PI / 180;
 const FOV = 18;
@@ -318,6 +319,9 @@ class App {
     this.ui.setCount(this.metas.length);
     this.invalidate();
     this.backfillPaperTone();
+    // Keep first paint and opening a book clear of network work. Exact catalog matches may arrive afterwards;
+    // books without a reliable match keep their locally generated cloth-and-title cover.
+    void lookupMissingCovers(this);
   }
 
   /**

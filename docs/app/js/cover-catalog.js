@@ -2,13 +2,14 @@ import * as store from './store.js';
 import { showDialog } from './library-tools.js';
 
 const norm = (s) => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const imageURL = (id) => '/catalog/image?id=' + encodeURIComponent(id);
+const imageURL = (id) => 'https://covers.openlibrary.org/b/id/' + encodeURIComponent(id) + '-L.jpg?default=false';
 
 async function search(meta) {
-  const params = new URLSearchParams({ title: meta.title || '', author: meta.author || '' });
-  const res = await fetch('/catalog/covers?' + params);
+  const params = new URLSearchParams({ title: meta.title || '', author: meta.author || '', fields: 'title,author_name,cover_i', limit: '12' });
+  const res = await fetch('https://openlibrary.org/search.json?' + params, { signal: AbortSignal.timeout(6500) });
   if (!res.ok) throw Error('Open Library is unavailable');
-  return res.json();
+  const body = await res.json();
+  return body.docs || [];
 }
 
 async function apply(app, meta, blob, source) {
@@ -19,6 +20,7 @@ async function apply(app, meta, blob, source) {
   meta.look = { ...meta.look, coverMode: 'image' };
   meta.coverSource = source;
   meta.needsCoverLookup = false;
+  meta.coverLookupV = 1;
   meta.coverPhotoV = 1;
   await app.updateMeta(meta, { retexture: true });
 }
@@ -27,6 +29,42 @@ async function download(id) {
   const res = await fetch(imageURL(id));
   if (!res.ok) throw Error('Cover unavailable');
   return res.blob();
+}
+
+const coverLookups = new WeakMap();
+
+/** Search only exact title/author matches. This runs after the shelf is usable and leaves the designed cloth cover in place. */
+export function lookupMissingCovers(app) {
+  if (coverLookups.has(app)) return coverLookups.get(app).then(() => lookupMissingCovers(app));
+  const books = app.metas.filter((m) => m.title && m.look?.coverMode !== 'image' && !m.coverSource && m.coverLookupV !== 1);
+  if (!books.length) return Promise.resolve();
+  const job = (async () => {
+    let at = 0;
+    const worker = async () => {
+      while (at < books.length) {
+        const meta = books[at++];
+        try {
+          const docs = await search(meta);
+          const title = norm(meta.title);
+          const author = norm(meta.author);
+          const matches = docs.filter((d) => norm(d.title) === title && d.cover_i &&
+            (author ? (d.author_name || []).some((a) => norm(a) === author) : true));
+          // Without an author, only use an unambiguous exact-title result.
+          const match = author ? matches[0] : matches.length === 1 ? matches[0] : null;
+          if (match) await apply(app, meta, await download(match.cover_i), 'Open Library');
+          else {
+            meta.coverLookupV = 1;
+            await store.putBooks([meta]);
+          }
+        } catch (err) {
+          console.warn('Cover lookup', meta.title, err);
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  })().finally(() => coverLookups.delete(app));
+  coverLookups.set(app, job);
+  return job;
 }
 
 export async function findCover(app, meta) {
