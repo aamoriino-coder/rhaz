@@ -242,7 +242,12 @@ h1 em span { display: inline; }
 .hero-actions { align-items: center; gap: 19px; }
 .button { font: 550 15px/1 var(--display); letter-spacing: .005em; }
 .platform-item { display: inline-flex; align-items: center; gap: 7px; }
-.platform-item svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.platform-item .platform-logo { width: 18px; height: 18px; }
+.platform-logo { display: inline-block; flex: none; background: currentColor; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.apple-mark { -webkit-mask-image: url('./media/platform-icons/apple.svg'); mask-image: url('./media/platform-icons/apple.svg'); }
+.android-mark { -webkit-mask-image: url('./media/platform-icons/android.svg'); mask-image: url('./media/platform-icons/android.svg'); }
+.windows-mark { -webkit-mask-image: url('./media/platform-icons/windows.svg'); mask-image: url('./media/platform-icons/windows.svg'); }
+.device-glyph .platform-logo { width: 20px; height: 20px; }
 .intro-section { padding-top: 94px; }
 .feature-image { border-radius: 3px; }
 .device-grid { display: flex; flex-direction: column; gap: 31px; }
