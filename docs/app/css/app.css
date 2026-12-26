@@ -1961,3 +1961,10 @@ body[data-wallpaper='osman'] #room-art {
   background-size: cover;
   filter: none;
 }
+
+body[data-reading-wallpaper] #room-art {
+  background-image: linear-gradient(to bottom, rgba(10, 15, 16, 0.38), transparent 24%, transparent 82%, rgba(10, 15, 16, 0.18)), var(--reading-wallpaper-image);
+  background-position: center;
+  background-size: cover;
+  filter: none;
+}

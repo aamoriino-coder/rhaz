@@ -278,7 +278,8 @@ export class PanelUI {
        <div data-pane="app">
          <section><div class="line"><span>Low graphics mode</span><button type="button" class="switch" id="st-low" role="switch" aria-label="Low graphics mode" aria-checked="${!!app.lowGraphics}"></button></div><p class="quiet">Reduces rendering resolution on slower computers.</p></section>
          <section><button type="button" class="btn" id="st-keys">Keyboard shortcuts</button><button type="button" class="btn" id="st-version">Version history</button></section>
-         <section><h3>Library background</h3><p class="quiet">Choose a photo from this device. It stays saved here until you change or remove it.</p><input type="file" id="st-wallpaper-file" accept="image/*" hidden><button type="button" class="btn" id="st-wallpaper-pick">Choose image</button><button type="button" class="btn" id="st-wallpaper-clear">Restore default</button></section>
+         <section><h3>Library background</h3><p class="quiet">Shown on the bookshelf when Rhaz opens. Choose a photo from this device.</p><input type="file" id="st-wallpaper-file" accept="image/*" hidden><button type="button" class="btn" id="st-wallpaper-pick">Choose image</button><button type="button" class="btn" id="st-wallpaper-clear">Restore default</button></section>
+         <section><h3>Reading background</h3><p class="quiet">Shown behind the open book while you read. This is saved separately from your bookshelf photo.</p><input type="file" id="st-reading-wallpaper-file" accept="image/*" hidden><button type="button" class="btn" id="st-reading-wallpaper-pick">Choose image</button><button type="button" class="btn" id="st-reading-wallpaper-clear">Restore default</button></section>
          <section><h3>Paper</h3><div id="pe-lib"></div></section>
          <section><div class="line"><span>Wears as you read</span><button type="button" class="switch" id="st-wear" role="switch" aria-checked="${app.livingWear}" aria-label="Books wear as you read them"></button></div>
          <div class="line"><span>Strong shine-through</span><button type="button" class="switch" id="st-through" role="switch" aria-checked="${app.strongThrough}" aria-label="The other side’s print shows through more strongly"></button></div></section>
@@ -302,6 +303,14 @@ export class PanelUI {
       if (file) void app.setCustomWallpaper(file);
     });
     body.querySelector('#st-wallpaper-clear').addEventListener('click', () => void app.clearCustomWallpaper());
+    const readingWallpaperFile = body.querySelector('#st-reading-wallpaper-file');
+    body.querySelector('#st-reading-wallpaper-pick').addEventListener('click', () => readingWallpaperFile.click());
+    readingWallpaperFile.addEventListener('change', () => {
+      const file = readingWallpaperFile.files?.[0];
+      readingWallpaperFile.value = '';
+      if (file) void app.setCustomWallpaper(file, 'reading');
+    });
+    body.querySelector('#st-reading-wallpaper-clear').addEventListener('click', () => void app.clearCustomWallpaper('reading'));
     this.mountPaperEditor(body.querySelector('#pe-lib'), app.libraryPaper, (st, final) => app.setLibraryPaper(st, { final }));
     const wear = body.querySelector('#st-wear');
     wear.addEventListener('click', () => {

@@ -861,13 +861,27 @@ class App {
 
   async loadWallpaper() {
     try {
-      const blob = await store.getStoredImage('library-wallpaper');
-      if (blob) this.setWallpaper(blob);
+      const [library, reading] = await Promise.all([
+        store.getStoredImage('library-wallpaper'),
+        store.getStoredImage('reading-wallpaper'),
+      ]);
+      if (library) this.setWallpaper(library);
+      if (reading) this.setReadingWallpaper(reading);
     } catch (err) { console.warn('Could not load saved background', err); }
   }
 
-  async setCustomWallpaper(file) {
+  setReadingWallpaper(blob, silent = false) {
+    if (this.readingWallpaperUrl) URL.revokeObjectURL(this.readingWallpaperUrl);
+    this.readingWallpaperUrl = blob ? URL.createObjectURL(blob) : '';
+    this.readingWallpaper = this.readingWallpaperUrl;
+    if (this.readingWallpaperUrl) document.body.style.setProperty('--reading-wallpaper-image', `url("${this.readingWallpaperUrl}")`);
+    else document.body.style.removeProperty('--reading-wallpaper-image');
+    if (!silent) this.invalidate();
+  }
+
+  async setCustomWallpaper(file, target = 'library') {
     if (!file) return;
+    if (target !== 'library' && target !== 'reading') return;
     let sourceUrl = '';
     try {
       if (!file.type.startsWith('image/')) throw Error('Choose an image file');
@@ -883,18 +897,20 @@ class App {
       let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
       if (!blob) blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
       if (!blob) throw Error('This image could not be saved');
-      await store.setStoredImage('library-wallpaper', blob);
-      this.setWallpaper(blob);
-      this.ui.toast('Library background updated');
+      await store.setStoredImage(`${target}-wallpaper`, blob);
+      if (target === 'reading') this.setReadingWallpaper(blob);
+      else this.setWallpaper(blob);
+      this.ui.toast(target === 'reading' ? 'Reading background updated' : 'Library background updated');
     } catch (err) { this.ui.toast('Could not use that image: ' + err.message, 6000); }
     finally { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }
   }
 
-  async clearCustomWallpaper() {
+  async clearCustomWallpaper(target = 'library') {
     try {
-      await store.deleteStoredImage('library-wallpaper');
-      this.setWallpaper(null);
-      this.ui.toast('Default background restored');
+      await store.deleteStoredImage(`${target}-wallpaper`);
+      if (target === 'reading') this.setReadingWallpaper(null);
+      else this.setWallpaper(null);
+      this.ui.toast(target === 'reading' ? 'Default reading background restored' : 'Default library background restored');
     } catch (err) { this.ui.toast('Could not restore background: ' + err.message, 6000); }
   }
 
@@ -1799,6 +1815,9 @@ class App {
     const cam = this.camera;
     const immersive = this.roomScene.active;
     const rotating = this.artSlideshow.active;
+    const shelfPhoto = !!this.wallpaper && !this.reader.isOpen;
+    const readingPhoto = !!this.readingWallpaper && this.reader.phase === 'reading';
+    document.body.toggleAttribute('data-reading-wallpaper', readingPhoto);
     const roomVideo = !rotating && immersive && this.reader.phase === 'reading' && !!this.roomScene.settings.video && navigator.onLine;
     this.roomScene.syncVideo(roomVideo);
     const inspect = document.getElementById('book-inspect');
@@ -1821,12 +1840,13 @@ class App {
     this.reader.beforeRender(this.renderer, cam);
     // The ground veil assumes a uniform wall colour. Skip it over artwork so it
     // cannot darken the painting or cover it with an opaque black panel.
-    this.stage.mesh.visible = !rotating && !this.wallpaper && !immersive;
+    this.stage.mesh.visible = !rotating && !shelfPhoto && !readingPhoto && !immersive;
     this.stage.render(this.renderer, cam);
     // Paint the room with the renderer unless a photo wall is active; the canvas is transparent so that wall can show.
     if (immersive && !roomVideo && !rotating) this.roomScene.renderBackground(this.renderer, this.clock);
     if (roomVideo || rotating) this.renderer.autoClear = true;
-    this.renderer.setClearColor(this.wallpaper || immersive || rotating ? 0x000000 : this.palette.bg, this.wallpaper || immersive || rotating ? 0 : 1);
+    const transparent = shelfPhoto || readingPhoto || immersive || rotating;
+    this.renderer.setClearColor(transparent ? 0x000000 : this.palette.bg, transparent ? 0 : 1);
     this.renderer.render(this.scene, cam);
     this.renderer.setClearColor(0x000000, 0);
     if (this.magnifier.enabled && this.reader.isOpen) this.magnifier.render(this.renderer, this.scene, cam, this.stage.uniforms.under.value, this.reader.model.group.position.z);
