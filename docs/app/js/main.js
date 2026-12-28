@@ -18,9 +18,9 @@ import { makeBackup, openBackup, restoreBackup } from './backup.js';
 import { importFiles, exportAnnotated, folderShelves, filesFromDrop } from './library.js';
 import { fromFor, fromOf, relay, readTo } from './leaves.js';
 import { openPdf, renderPageToCanvas, samplePages, TONE_V } from './pdfdoc.js';
-import { COVER_V, coverCut, judgeCover } from './cover.js';
+import { COVER_V, coverCut, judgeCover, analyseCover } from './cover.js';
 import { GROUPS, ORDERS, layout as arrangeLayout, sortBooks, loadShelves, saveShelves, reconcileShelves, newShelfId, seedManualOrder, orderBetween } from './arrange.js';
-import { chooseLook, hexToRgb, luminance, unifiedLook } from './textures.js';
+import { chooseLook, hexToRgb, luminance } from './textures.js';
 import { PaperMaps } from './papermaps.js';
 import { resetBook } from './textbook.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
@@ -295,8 +295,51 @@ class App {
   }
 
   // ================================================================= library
+  /** Match binding colours to the saved cover, keeping the book's other settings. */
+  async syncCoverBinding(meta, blob) {
+    if (!blob || !meta.look) return false;
+    let image;
+    try {
+      image = await createImageBitmap(blob, { resizeWidth: 96 });
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      const analysis = analyseCover(canvas);
+      const binding = chooseLook(meta.id, meta.title, { ...analysis, designed: true });
+      meta.look = { ...meta.look, cloth: binding.cloth, ink: binding.ink, accent: binding.accent };
+      meta.coverColorV = 1;
+      return true;
+    } finally { image?.close(); }
+  }
+
+  /** Repair the uniform brown applied by 1.2.1 and colour existing image covers. */
+  async restoreCoverColors() {
+    const pending = this.metas.filter(m => m.look && m.coverColorV !== 1 &&
+      (m.look.coverMode === 'image' || (m.look.cloth === '#50321f' && m.look.accent === '#d3a660')));
+    const changed = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < pending.length) {
+        const m = pending[next++];
+        try {
+          const blob = m.look.coverMode === 'image' ? await store.getCover(m.id) : null;
+          if (blob && await this.syncCoverBinding(m, blob)) { changed.push(m); continue; }
+        } catch (err) { console.warn('Cover colour', m.title, err); }
+        if (m.look.cloth === '#50321f' && m.look.accent === '#d3a660') {
+          const binding = chooseLook(m.id, m.title, null);
+          m.look = { ...m.look, cloth: binding.cloth, ink: binding.ink, accent: binding.accent };
+          m.coverColorV = 1;
+          changed.push(m);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, pending.length) }, worker));
+    if (changed.length) await store.putBooks(changed).catch(e => console.warn('Save cover colours', e));
+  }
   async loadLibrary(selectId, { animate = false } = {}) {
     this.metas = await store.listBooks();
+    await this.restoreCoverColors();
     // Keep selected photographs and file covers. Retry older cloth covers once with the current catalog.
     const refresh = this.metas.filter(m => m.look?.coverMode !== 'image' && !m.coverSource && m.coverLookupV === 1);
     for (const m of refresh) m.coverLookupV = 0;
@@ -968,7 +1011,7 @@ class App {
   }
 
   setLook(meta, patch) {
-    const look = unifiedLook({ ...meta.look, ...patch });
+    const look = { ...meta.look, ...patch };
     if (patch.cloth) {
       const dark = luminance(look.cloth) < 0.3;
       look.ink = dark ? '#efebe2' : '#1f1d1a';

@@ -7,6 +7,7 @@ import { BINDINGS, bindingKind, defaultBinding, setDefaultBinding } from './bind
 import { GSM_RANGE, PAPER_ORDER, PAPER_TYPES, fullSettings } from './paper.js';
 import { SPINES } from './stamping.js';
 import * as store from './store.js';
+import { CLOTHS, CLOTH_NAMES } from './textures.js';
 import { flagsOf } from './markers.js';
 import { Numbers, fold } from './text.js';
 import { $, choose, esc, field, fill, slider, typing } from './ui-common.js';
@@ -408,6 +409,7 @@ export class PanelUI {
     const flags = reading ? [] : flagsOf(meta);
     const nums = new Numbers(meta);
     const { look } = meta;
+    const cloths = CLOTHS.includes(look.cloth) ? CLOTHS : [look.cloth, ...CLOTHS];
     const go = spread ? `Go on reading at page ${nums.name(page)}` : 'Open the book';
 
     const body = this.openPanel(
@@ -428,6 +430,7 @@ export class PanelUI {
            <input id="f-new-shelf" placeholder="Its name" aria-label="Name of the new shelf" autocomplete="off" enterkeyhint="done" hidden>
            <input id="f-section" value="${esc(meta.section || '')}" placeholder="Section" aria-label="Section" autocomplete="off" enterkeyhint="done" list="f-sections"${meta.shelf ? '' : ' hidden'}>
            <datalist id="f-sections">${sectionsOf(app.metas, meta.shelf).map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div></section>
+         <section><div class="cloths" role="radiogroup" aria-label="Colour">${cloths.map((c) => `<button type="button" role="radio" class="pic cloth" data-cloth="${c}" data-kind="${bindingKind(look)}" style="--c:${c}" aria-checked="${c === look.cloth}" aria-label="${CLOTH_NAMES[c] || 'Its own colour'}" title="${CLOTH_NAMES[c] || 'Its own colour'}"></button>`).join('')}</div></section>
          <section><div class="kinds" role="radiogroup" aria-label="Bound in">${this.kinds(bindingKind(look), look.cloth)}<button type="button" class="btn" data-act="material-all">All books</button></div></section>
          <section><div class="covers" id="d-covers"></div><div class="line" style="margin-top:10px"><button type="button" class="btn" data-act="find-cover">Find original cover</button><button type="button" class="btn" data-act="file-cover">Choose image</button><input type="file" data-cover-file accept="image/*" hidden></div><p class="quiet">Automatic cover searches send the title and author to Open Library and Google Books. Editions may differ.</p></section>
          ${meta.text ? `<section><button type="button" class="more" data-act="type">${ICON.type}<span>Type</span>${ICON.right}</button></section>` : ''}
@@ -561,11 +564,19 @@ export class PanelUI {
       const b = e.target.closest('button');
       if (b) change(b.dataset.cover ? { coverMode: b.dataset.cover } : { spineStyle: b.dataset.spine });
     });
+    q('.cloths').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cloth]');
+      if (!b) return;
+      change({ cloth: b.dataset.cloth });
+      choose(q('.cloths'), 'cloth', b.dataset.cloth);
+      q('.kinds').querySelectorAll('.pic').forEach((x) => x.style.setProperty('--c', b.dataset.cloth));
+    });
     q('.kinds').addEventListener('click', (e) => {
       const b = e.target.closest('[data-material]');
       if (!b) return;
       change({ material: b.dataset.material });
       choose(q('.kinds'), 'material', b.dataset.material);
+      q('.cloths').querySelectorAll('.pic').forEach((x) => (x.dataset.kind = b.dataset.material));
     });
     q('[data-act="material-all"]').addEventListener('click', () => app.setMaterialAll(bindingKind(meta.look)));
 

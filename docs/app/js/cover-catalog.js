@@ -31,6 +31,7 @@ async function apply(app, meta, blob, source) {
   meta.needsCoverLookup = false;
   meta.coverLookupV = 2;
   meta.coverPhotoV = 1;
+  await app.syncCoverBinding(meta, blob);
   await app.updateMeta(meta, { retexture: true });
 }
 
@@ -166,6 +167,8 @@ export async function restoreCover(app, meta) {
     meta.coverSource = null;
     meta.needsCoverLookup = true;
     meta.look = { ...meta.look, coverMode: 'image' };
+    const blob = await store.getCover(meta.id);
+    if (blob) await app.syncCoverBinding(meta, blob);
     await app.updateMeta(meta, { retexture: true });
     app.ui.toast('File cover restored');
   } catch (err) { app.ui.toast('Could not restore cover: ' + err.message, 6000); }
