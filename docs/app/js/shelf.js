@@ -11,7 +11,7 @@ import { makeSkin, setBindingArt } from './binding.js';
 import { GATES } from './roomlight.js';
 import { PAGE_EDGE } from './bookmats.js';
 import { seedOf } from './years.js';
-import { coverPicture, printedTexture } from './textures.js';
+import { coverPicture, printedTexture, unifiedLook } from './textures.js';
 import { coverArt, spineArt } from './stamping.js';
 import { makeLabel, makePlank, labelText, PLANK_T } from './shelfdeco.js';
 import { fromOf, leavesOf } from './leaves.js';
@@ -88,8 +88,8 @@ export class Shelf {
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
     grain.repeat.set(2, 1);
     const wood = (color) => new THREE.MeshBasicMaterial({ map: grain, color });
-    const faces = [wood(0xb3a18b), wood(0xb3a18b), wood(0xffffff), wood(0x79644e), wood(0xdcc6a7), wood(0x8c765c)];
-    const trim = wood(0xe2c8a4);
+    const faces = [wood(0x69442e), wood(0x69442e), wood(0xa57550), wood(0x50321f), wood(0x805437), wood(0x593923)];
+    const trim = wood(0x986847);
     const box = (parent, w, h, d, material, x, y, z) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       m.position.set(x, y, z);
@@ -179,6 +179,7 @@ export class Shelf {
       const entries = lr.metas.map((meta) => {
         let e = this.all.get(meta.id);
         // a new page count, shape or paper thickness (or edges going gilt) means a new model
+        meta.look = unifiedLook(meta.look);
         const pr = this.app.paperFor(meta);
         if (e && (e.d.pages !== meta.pages || e.d.from !== fromOf(meta) || e.d.aspect !== bookDims(meta.pages, meta.aspect).aspect || Math.abs(e.d.calRel - pr.calRel) > 1e-6 || e.paperEdge !== pr.edge)) {
           this.disposeEntry(e);
@@ -256,6 +257,7 @@ export class Shelf {
 
   /** A title on the shelf: its size and place; the book itself is built when it comes near (buildModel). */
   buildEntry(meta) {
+    meta.look = unifiedLook(meta.look);
     const pr = this.app.paperFor(meta);
     const d = bookDims(meta.pages, meta.aspect, pr.calRel, fromOf(meta));
     const slot = new THREE.Group();
@@ -382,6 +384,7 @@ export class Shelf {
     const e = this.all.get(meta.id);
     if (!e) return;
     e.meta = meta;
+    meta.look = unifiedLook(meta.look);
     e.look = meta.look;
     if (!e.model) return; // (built with the new look when it comes near)
     e.tex.spine.dispose();

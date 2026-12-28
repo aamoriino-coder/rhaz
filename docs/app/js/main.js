@@ -20,7 +20,7 @@ import { fromFor, fromOf, relay, readTo } from './leaves.js';
 import { openPdf, renderPageToCanvas, samplePages, TONE_V } from './pdfdoc.js';
 import { COVER_V, coverCut, judgeCover } from './cover.js';
 import { GROUPS, ORDERS, layout as arrangeLayout, sortBooks, loadShelves, saveShelves, reconcileShelves, newShelfId, seedManualOrder, orderBetween } from './arrange.js';
-import { chooseLook, hexToRgb, luminance } from './textures.js';
+import { chooseLook, hexToRgb, luminance, unifiedLook } from './textures.js';
 import { PaperMaps } from './papermaps.js';
 import { resetBook } from './textbook.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
@@ -857,27 +857,13 @@ class App {
 
   async loadWallpaper() {
     try {
-      const [library, reading] = await Promise.all([
-        store.getStoredImage('library-wallpaper'),
-        store.getStoredImage('reading-wallpaper'),
-      ]);
+      const library = await store.getStoredImage('library-wallpaper');
       if (library) this.setWallpaper(library);
-      if (reading) this.setReadingWallpaper(reading);
     } catch (err) { console.warn('Could not load saved background', err); }
   }
 
-  setReadingWallpaper(blob, silent = false) {
-    if (this.readingWallpaperUrl) URL.revokeObjectURL(this.readingWallpaperUrl);
-    this.readingWallpaperUrl = blob ? URL.createObjectURL(blob) : '';
-    this.readingWallpaper = this.readingWallpaperUrl;
-    if (this.readingWallpaperUrl) document.body.style.setProperty('--reading-wallpaper-image', `url("${this.readingWallpaperUrl}")`);
-    else document.body.style.removeProperty('--reading-wallpaper-image');
-    if (!silent) this.invalidate();
-  }
-
-  async setCustomWallpaper(file, target = 'library') {
+  async setCustomWallpaper(file) {
     if (!file) return;
-    if (target !== 'library' && target !== 'reading') return;
     let sourceUrl = '';
     try {
       if (!file.type.startsWith('image/')) throw Error('Choose an image file');
@@ -893,23 +879,20 @@ class App {
       let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
       if (!blob) blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
       if (!blob) throw Error('This image could not be saved');
-      await store.setStoredImage(`${target}-wallpaper`, blob);
-      if (target === 'reading') this.setReadingWallpaper(blob);
-      else this.setWallpaper(blob);
-      this.ui.toast(target === 'reading' ? 'Reading background updated' : 'Library background updated');
+      await store.setStoredImage('library-wallpaper', blob);
+      this.setWallpaper(blob);
+      this.ui.toast('Library background updated');
     } catch (err) { this.ui.toast('Could not use that image: ' + err.message, 6000); }
     finally { if (sourceUrl) URL.revokeObjectURL(sourceUrl); }
   }
 
-  async clearCustomWallpaper(target = 'library') {
+  async clearCustomWallpaper() {
     try {
-      await store.deleteStoredImage(`${target}-wallpaper`);
-      if (target === 'reading') this.setReadingWallpaper(null);
-      else this.setWallpaper(null);
-      this.ui.toast(target === 'reading' ? 'Default reading background restored' : 'Default library background restored');
+      await store.deleteStoredImage('library-wallpaper');
+      this.setWallpaper(null);
+      this.ui.toast('Default library background restored');
     } catch (err) { this.ui.toast('Could not restore background: ' + err.message, 6000); }
   }
-
   selectBook(id) {
     if (this.reader.isOpen) return;
     this.shelf.selectById(id);
@@ -985,7 +968,7 @@ class App {
   }
 
   setLook(meta, patch) {
-    const look = { ...meta.look, ...patch };
+    const look = unifiedLook({ ...meta.look, ...patch });
     if (patch.cloth) {
       const dark = luminance(look.cloth) < 0.3;
       look.ink = dark ? '#efebe2' : '#1f1d1a';
@@ -1835,8 +1818,6 @@ class App {
     const immersive = this.roomScene.active;
     const rotating = this.artSlideshow.active;
     const shelfPhoto = !!this.wallpaper && !this.reader.isOpen;
-    const readingPhoto = !!this.readingWallpaper && this.reader.phase === 'reading';
-    document.body.toggleAttribute('data-reading-wallpaper', readingPhoto);
     const roomVideo = !rotating && immersive && this.reader.phase === 'reading' && !!this.roomScene.settings.video && navigator.onLine;
     this.roomScene.syncVideo(roomVideo);
     const inspect = document.getElementById('book-inspect');
@@ -1852,19 +1833,19 @@ class App {
     // Once the book is open, only the photographed room should remain behind it.
     if (immersive && this.reader.phase === 'reading') this.shelf.group.visible = false;
     else if (!this.reader.isOpen) this.shelf.group.visible = true;
-    for (const board of this.shelf.casework.children) board.visible = this.wallpaper ? board.name === 'art shelf' : board.name !== 'art shelf';
+    // The same physical bookcase stays visible over every library background.
     this.lighting.beforeRender(this.renderer);
     this.lamps.update();
     this.lamps.group.visible = !immersive;
     this.reader.beforeRender(this.renderer, cam);
     // The ground veil assumes a uniform wall colour. Skip it over artwork so it
     // cannot darken the painting or cover it with an opaque black panel.
-    this.stage.mesh.visible = !rotating && !shelfPhoto && !readingPhoto && !immersive;
+    this.stage.mesh.visible = !rotating && !shelfPhoto && !immersive;
     this.stage.render(this.renderer, cam);
     // Paint the room with the renderer unless a photo wall is active; the canvas is transparent so that wall can show.
     if (immersive && !roomVideo && !rotating) this.roomScene.renderBackground(this.renderer, this.clock);
     if (roomVideo || rotating) this.renderer.autoClear = true;
-    const transparent = shelfPhoto || readingPhoto || immersive || rotating;
+    const transparent = shelfPhoto || immersive || rotating;
     this.renderer.setClearColor(transparent ? 0x000000 : this.palette.bg, transparent ? 0 : 1);
     this.renderer.render(this.scene, cam);
     this.renderer.setClearColor(0x000000, 0);

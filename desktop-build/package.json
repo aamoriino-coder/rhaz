@@ -1,6 +1,6 @@
 {
   "name": "rhaz-desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Rhaz personal library and reader for Windows",
   "main": "desktop/main.cjs",
@@ -16,7 +16,7 @@
     "appId": "com.rhaz.reader",
     "productName": "Rhaz",
     "directories": {
-      "output": "release-1.2.0"
+      "output": "release-1.2.1"
     },
     "files": [
       "index.html",

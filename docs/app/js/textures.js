@@ -79,33 +79,23 @@ export function clothify(hex) {
   return hslToHex(h, clamp(s * 0.85, 0.04, 0.62), clamp(l, 0.16, 0.74));
 }
 
+/** The library's house binding. Printed covers remain untouched. */
+export function unifiedLook(look) {
+  return { ...look, cloth: '#50321f', ink: '#ead8b3', accent: '#d3a660' };
+}
+
 /** Choose the binding look for a book. */
 export function chooseLook(id, title, analysis) {
   const r = rng(hash01(id + title));
-  let cloth;
-  if (analysis && analysis.designed && (analysis.edge || analysis.dominant)) {
-    cloth = clothify(analysis.edge || analysis.dominant);
-  } else {
-    cloth = CLOTHS[Math.floor(hash01(title || id, 7) * CLOTHS.length)];
-  }
-  const dark = luminance(cloth) < 0.3;
-  // stamped foils: gold, pale gold or ivory on dark cloth (the same family on every book), ink colours on light
-  const foils = dark ? ['#d9ab5f', '#e2c48a', '#f0ece2'] : ['#1d1b19', '#7a1f2b', '#1f3b7a', '#1d1b19'];
-  const accent = foils[Math.floor(r() * foils.length)];
-  const ink = dark ? '#efebe2' : '#1f1d1a';
   const motifs = ['rings', 'grid', 'waves', 'stack', 'orbit'];
-  return {
-    cloth,
-    ink,
-    accent,
-    spineStyle: 'serif', // every book in the same type (see makeSpineCanvas); Details offers mono and sans
+  return unifiedLook({
+    spineStyle: 'serif',
     type: 2,
     motif: motifs[Math.floor(r() * motifs.length)],
     coverMode: analysis && analysis.designed ? 'image' : 'cloth',
     material: defaultBinding(),
-  };
+  });
 }
-
 /** Palette for the "color" theme, derived from the selected book. */
 export function themePalette(look) {
   // the wall: the cloth's colour, for every hue equally deep: dark enough for gilt letters, light enough that sun, lamplight
