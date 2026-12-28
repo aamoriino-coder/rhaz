@@ -1,0 +1,49 @@
+{
+  "name": "rhaz-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Rhaz personal library and reader for Windows",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "node prepare.cjs && electron .",
+    "dist": "node prepare.cjs && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.rhaz.reader",
+    "productName": "Rhaz",
+    "directories": {
+      "output": "release-1.2.0"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "fonts/**/*",
+      "icons/**/*",
+      "assets/**/*",
+      "js/**/*",
+      "vendor/**/*",
+      "manifest.webmanifest",
+      "sw.js",
+      "desktop/**/*",
+      "package.json",
+      "sample/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "icons/icon-512.png"
+    },
+    "portable": {
+      "artifactName": "Rhaz-${version}-Windows.exe"
+    },
+    "compression": "store"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  }
+}

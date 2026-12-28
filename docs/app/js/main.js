@@ -99,6 +99,7 @@ class App {
     this.isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
     this.penSeen = false;
     this.metas = [];
+    this.shelfZoom = this.shelfZoomTarget = 1;
     this.lowGraphics = pref('lowGraphics', this.isTouch ? '1' : '0') === '1';
     this.sort = ORDERS.some((o) => o.key === pref('sort', 'added')) ? pref('sort', 'added') : 'added';
     this.group = GROUPS.some((g) => g.key === pref('group', 'none')) ? pref('group', 'none') : 'none';
@@ -138,6 +139,11 @@ class App {
     this.artSlideshow = new ArtSlideshow(this);
     this.ui = new UI(this);
     this.shelf = new Shelf(this);
+    const zoom = document.getElementById('shelf-zoom');
+    zoom.addEventListener('input', () => this.setShelfZoom(Number(zoom.value) / 100));
+    document.getElementById('shelf-zoom-out').addEventListener('click', () => this.setShelfZoom(this.shelfZoomTarget - 0.15));
+    document.getElementById('shelf-zoom-in').addEventListener('click', () => this.setShelfZoom(this.shelfZoomTarget + 0.15));
+    document.getElementById('shelf-zoom-reset').addEventListener('click', () => this.setShelfZoom(1));
     this.reader = new Reader(this);
     this.lighting = new Lighting(this);
     this.magnifier = new Loupe();
@@ -274,7 +280,14 @@ class App {
 
   worldPerPx(z) {
     const dist = this.cameraBase.z - z;
-    return (2 * Math.tan((FOV * DEG) / 2) * dist) / this.height;
+    return (2 * Math.tan((FOV * DEG) / 2) * dist) / (this.height * (this.reader?.isOpen ? this.reader.zoom : this.shelfZoom || 1));
+  }
+
+  setShelfZoom(value) {
+    this.shelfZoomTarget = clamp(value, 0.4, 1.35);
+    document.getElementById('shelf-zoom').value = Math.round(this.shelfZoomTarget * 100);
+    document.getElementById('shelf-zoom-reset').textContent = Math.round(this.shelfZoomTarget * 100) + '%';
+    this.invalidate();
   }
 
   invalidate() {
@@ -284,19 +297,10 @@ class App {
   // ================================================================= library
   async loadLibrary(selectId, { animate = false } = {}) {
     this.metas = await store.listBooks();
-    // Undo the previous cover-style migration once. Preserve books and marks.
-    const reverted = this.metas.filter(m => m.coverPhotoV && !m.coverPhotoReverted);
-    for (const m of reverted) {
-      if (m.needsCoverLookup || m.coverSource) {
-        if (m.look) m.look = { ...m.look, coverMode: 'cloth' };
-        if (m.coverSource) {
-          const restored = await store.restorePreviousCover(m.id).catch(() => false);
-          if (restored) m.coverSource = null;
-        }
-      }
-      m.coverPhotoReverted = 1;
-    }
-    if (reverted.length) await store.putBooks(reverted).catch(e => console.warn('cover restore', e));
+    // Keep selected photographs and file covers. Retry older cloth covers once with the current catalog.
+    const refresh = this.metas.filter(m => m.look?.coverMode !== 'image' && !m.coverSource && m.coverLookupV === 1);
+    for (const m of refresh) m.coverLookupV = 0;
+    if (refresh.length) await store.putBooks(refresh).catch(e => console.warn('cover refresh', e));
     // books from before one type system for every spine were given a random style (serif, mono or sans): they
     // take the house style once; a style picked later in Details stays
     const retype = this.metas.filter((m) => m.look && (m.look.type || 0) < 2);
@@ -439,20 +443,12 @@ class App {
       this.toneTried.delete(cur.id); // (its pages stay where they are while you read: again when it is shut)
       return;
     }
-    const wrong = cur.coverV !== COVER_V && v.filled && !v.designed;
     if (cur.cut !== 1) cur.cut = cut;
     cur.coverV = COVER_V;
-    if (wrong) {
-      const was = chooseLook(cur.id, cur.title, { ...v, designed: true });
-      const { cloth, ink, accent, coverMode } = chooseLook(cur.id, cur.title, v);
-      // (a cloth of your own choice stays)
-      this.setLook(cur, near(cur.look.cloth, was.cloth) ? { cloth, ink, accent, coverMode } : { coverMode });
-    } else {
-      await this.lay(cur);
-      await store.putBook(cur);
-    }
+    // Preserve the file's cover when refreshing older library entries.
+    await this.lay(cur);
+    await store.putBook(cur);
   }
-
   // ---------------------------------------------------------------- flags
   /**
    * A tap on a flag. The first only raises it and shows where it leads, so a stray tap never takes you away;
@@ -1184,7 +1180,7 @@ class App {
         this.ui.setSortLabel(this.arrangeLabel());
       }
       for (const g of groups) {
-        const name = g.name.trim().slice(0, 40) || 'New shelf';
+        const name = g.name.trim() || 'New shelf';
         let s = this.shelves.find((x) => x.name.toLowerCase() === name.toLowerCase());
         if (!s) {
           s = { id: newShelfId(), name };
@@ -1660,6 +1656,10 @@ class App {
       this.reader.wheel(e);
       return;
     }
+    if (e.ctrlKey || e.metaKey) {
+      this.setShelfZoom(this.shelfZoomTarget * Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0025));
+      return;
+    }
     // in the bookcase, a vertical wheel moves between shelves (one shelf per gesture)
     if (this.shelf.mode === 'case' && Math.abs(e.deltaY) > Math.abs(e.deltaX) * 1.5) {
       const now = performance.now();
@@ -1775,6 +1775,10 @@ class App {
     this.clock += dt;
 
     let busy = false;
+    if (Math.abs(this.shelfZoomTarget - this.shelfZoom) > 0.001) {
+      this.shelfZoom += (this.shelfZoomTarget - this.shelfZoom) * (1 - Math.exp(-dt * 14));
+      busy = true;
+    } else this.shelfZoom = this.shelfZoomTarget;
     if (this.shelf.update(dt)) busy = true;
     if (this.reader.update(dt, this.clock)) busy = true;
     if (this.magnifier.enabled && this.magnifier.update(dt)) busy = true;
@@ -1799,7 +1803,7 @@ class App {
 
     // camera: zoom/pan while reading
     const cam = this.camera;
-    const z = this.reader.isOpen ? this.reader.zoom : 1;
+    const z = this.reader.isOpen ? this.reader.zoom : this.shelfZoom;
     const px = this.reader.isOpen ? this.reader.pan.x : 0;
     const py = this.reader.isOpen ? this.reader.pan.y : 0;
     if (cam.zoom !== z || cam.position.x !== this.cameraBase.x + px || cam.position.y !== this.cameraBase.y + py) {

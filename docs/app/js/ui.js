@@ -176,6 +176,7 @@ export class UI {
 
   setCount(n) {
     $('empty').hidden = n > 0;
+    $('shelf-view').hidden = n === 0;
     for (const id of ['details-btn', 'now-btn', 'find-btn', 'sort-btn']) $(id).disabled = n === 0;
   }
 

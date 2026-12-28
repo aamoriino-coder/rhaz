@@ -14,6 +14,7 @@ import { $, choose, esc, field, fill, slider, typing } from './ui-common.js';
 import { SKIN_TILES, coverPic, spinePic, spineSize, tile } from './ui-pictures.js';
 import { status } from './arrange.js';
 import { showDialog, shortcutList } from './library-tools.js';
+import { findCover, chooseCoverFile } from './cover-catalog.js';
 
 const bytes = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(n > 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round((n || 0) / 1e3))} KB`);
 const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base', numeric: true });
@@ -440,7 +441,7 @@ export class PanelUI {
            <datalist id="f-sections">${sectionsOf(app.metas, meta.shelf).map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div></section>
          <section><div class="cloths" role="radiogroup" aria-label="Colour">${cloths.map((c) => `<button type="button" role="radio" class="pic cloth" data-cloth="${c}" data-kind="${bindingKind(look)}" style="--c:${c}" aria-checked="${c === look.cloth}" aria-label="${CLOTH_NAMES[c] || 'Its own colour'}" title="${CLOTH_NAMES[c] || 'Its own colour'}"></button>`).join('')}</div></section>
          <section><div class="kinds" role="radiogroup" aria-label="Bound in">${this.kinds(bindingKind(look), look.cloth)}<button type="button" class="btn" data-act="material-all">All books</button></div></section>
-         <section><div class="covers" id="d-covers"></div></section>
+         <section><div class="covers" id="d-covers"></div><div class="line" style="margin-top:10px"><button type="button" class="btn" data-act="find-cover">Find original cover</button><button type="button" class="btn" data-act="file-cover">Choose image</button><input type="file" data-cover-file accept="image/*" hidden></div><p class="quiet">Automatic cover searches send the title and author to Open Library and Google Books. Editions may differ.</p></section>
          ${meta.text ? `<section><button type="button" class="more" data-act="type">${ICON.type}<span>Type</span>${ICON.right}</button></section>` : ''}
          <section><h3>Paper</h3><div id="pe-book"></div><button type="button" class="btn" data-act="paper-lib"${meta.paper ? '' : ' hidden'}>Like the others</button></section>
          <section><p class="quiet">${esc(meta.fileName || '')}<br>${bytes(meta.size)}, ${meta.pages} pages</p>
@@ -449,6 +450,10 @@ export class PanelUI {
     );
     $('panel-name').textContent = meta.title;
     const q = (sel) => body.querySelector(sel);
+    const coverFile = q('[data-cover-file]');
+    q('[data-act="find-cover"]').addEventListener('click', () => void findCover(app, meta));
+    q('[data-act="file-cover"]').addEventListener('click', () => coverFile.click());
+    coverFile.addEventListener('change', () => { const file = coverFile.files[0]; coverFile.value = ''; if (file) void chooseCoverFile(app, meta, file); });
     const still = () => this.panelMode === 'details' && body.contains(cover);
     const cover = q('#d-cover');
     const showCover = async () => {

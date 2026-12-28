@@ -71,7 +71,7 @@ export async function importFiles(files, existing, onProgress, { shelf = null, s
       const coverBlob = await canvasToBlob(cover, 'image/jpeg', 0.86);
       cover.width = cover.height = 1;
       const id = newId();
-      const look = chooseLook(id, m.title, analysis);
+      const look = chooseLook(id, m.title, { ...analysis, designed: !analysis.text && (analysis.designed || analysis.filled) });
       const meta = {
         id,
         title: m.title,
@@ -180,12 +180,11 @@ export function folderShelves(files, pathOf = (f) => f.webkitRelativePath || f.n
     .filter(({ f, parts }) => (isPdf(f) || isText(f)) && !parts.some(HIDDEN))
     .sort((a, b) => collator.compare(a.parts.join('/'), b.parts.join('/')));
   for (const { f, parts } of list) {
-    const name = parts.length > 1 ? parts[0] : '';
+    const name = parts.length > 1 ? parts.slice(0, -1).join(' / ') : '';
     if (!out.has(name)) out.set(name, { name, files: [], sectionOf: new Map() });
     const g = out.get(name);
     g.files.push(f);
-    const sub = parts.slice(1, -1);
-    g.sectionOf.set(f, sub.length ? sub.join(' / ') : null);
+    g.sectionOf.set(f, null);
   }
   return [...out.values()];
 }

@@ -41,7 +41,7 @@ function defaults() {
     s[id].brightness = L.brightness[2];
     if (L.liveliness) s[id].liveliness = L.liveliness[2];
   }
-  return { choice: 'candle', room: null, candleUntil: 0, day: 1, dark: false, settings: s };
+  return { version: 2, choice: 'candle', room: null, candleUntil: 0, day: 1, dark: false, settings: s };
 }
 
 export const DIM = [0.2, 1]; // how far the day can be turned down when no light is on
@@ -76,8 +76,8 @@ export class Lighting {
       const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (saved) {
         if (LIGHTS[saved.choice]) d.choice = saved.choice;
-        if (LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
-        if (Number.isFinite(saved.candleUntil)) d.candleUntil = saved.candleUntil;
+        if (saved.version === 2 && LIGHTS[saved.room] && !LIGHTS[saved.room].timer) d.room = saved.room;
+        if (saved.version === 2 && Number.isFinite(saved.candleUntil)) d.candleUntil = saved.candleUntil;
         if (saved.day >= DIM[0] && saved.day <= DIM[1]) d.day = saved.day;
         d.dark = !!saved.dark;
         for (const id in d.settings) Object.assign(d.settings[id], (saved.settings || {})[id] || {});
@@ -86,6 +86,7 @@ export class Lighting {
       /* defaults */
     }
     this.store = d;
+    this.save();
   }
   save() {
     try {

@@ -1845,6 +1845,25 @@ body[data-mode='reading']:not([data-chrome='hidden']) #toast {
   min-height: 48px;
   padding: 0 24px;
 }
+#shelf-view {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #b9a58a;
+  border-radius: 24px;
+  background: #302820eb;
+  color: #f3dfb5;
+  box-shadow: 0 4px 16px #0003;
+}
+#shelf-view[hidden], body[data-mode='reading'] #shelf-view { display: none; }
+#shelf-view button { color: inherit; background: none; border: 0; min-width: 32px; min-height: 32px; cursor: pointer; font-size: 19px; }
+#shelf-view input { width: clamp(65px, 12vw, 135px); accent-color: #d4b477; }
+#shelf-view #shelf-zoom-reset { font-size: 13px; }
 #empty button {
   pointer-events: auto;
 }

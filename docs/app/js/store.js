@@ -133,8 +133,19 @@ export function getCover(id) {
 }
 
 export function setCover(id, blob) {
-  return tx(['covers'], 'readwrite', (t) => t.objectStore('covers').put({ id, blob }));
+  return tx(['covers'], 'readwrite', (t) => new Promise((resolve, reject) => {
+    const covers = t.objectStore('covers');
+    const request = covers.get(id);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const old = request.result;
+      covers.put({ id, blob, original: old?.original || old?.blob });
+      resolve();
+    };
+  }));
 }
+
+export const restoreFileCover = restorePreviousCover;
 
 /** User selected app images share the existing blob store and remain on this device. */
 export function setStoredImage(id, blob) {

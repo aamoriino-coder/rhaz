@@ -29,13 +29,21 @@ export class RoomUI {
     const sound = this.app.ambience;
     $('sound-mute').checked = sound.settings.muted;
     $('sound-volume').value = Math.round(sound.settings.volume * 100);
-    $('sound-mute').addEventListener('change', (e) => sound.set('muted', e.target.checked));
+    $('sound-mute').addEventListener('change', (e) => { sound.settings.standardMuted = false; sound.set('muted', e.target.checked); });
     $('sound-volume').addEventListener('input', (e) => sound.set('volume', Number(e.target.value) / 100));
     for (const select of document.querySelectorAll('[data-sound]')) {
       select.value = sound.settings[select.dataset.sound];
       select.addEventListener('change', () => sound.set(select.dataset.sound, select.value));
     }
     $('light-btn').addEventListener('click', () => this.toggleLightPop());
+    $('lp-standard').addEventListener('click', () => {
+      if (L().room) L().toggle(L().room, false);
+      if (L().candleLit) L().snuffCandle();
+      L().setChoice('candle');
+      sound.standard();
+      $('sound-mute').checked = sound.settings.muted;
+      this.syncLight(L());
+    });
     $('lp-lights').innerHTML = LIGHT_TILES.map((id, k) => `<button type="button" class="pic" data-light="${id}" aria-pressed="false" aria-label="${LIGHTS[id].label}" title="${LIGHTS[id].label}" style="${tile('lights', k, LIGHT_TILES.length)}"></button>`).join('');
     // a tap lights it, one more puts it out; a tap on one that burns while another's settings show brings up its own
     $('lp-lights').addEventListener('click', (e) => {
@@ -43,6 +51,7 @@ export class RoomUI {
       if (!b) return;
       const id = b.dataset.light;
       const out = L().isOn(id) && L().choice === id;
+      if (!out) { sound.leaveStandard(); $('sound-mute').checked = sound.settings.muted; }
       L().setChoice(id);
       if (LIGHTS[id].timer) {
         if (out) L().snuffCandle();
@@ -190,6 +199,7 @@ export class RoomUI {
     $('light-time').textContent = c ? `${m}′` : '';
     nameIt(b, ['Light and room', L.room && LIGHTS[L.room].label, c && `candle, ${m} minutes left`].filter(Boolean).join(': '));
     if ($('light-pop').hidden) return;
+    $('lp-standard').setAttribute('aria-pressed', String(!L.room && !c));
     for (const t of $('lp-lights').children) t.setAttribute('aria-pressed', String(L.isOn(t.dataset.light)));
     $('lp-dark').setAttribute('aria-pressed', String(L.dark));
     this.lightRows();

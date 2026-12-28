@@ -87,33 +87,46 @@ export class Shelf {
     grain.colorSpace = THREE.SRGBColorSpace;
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
     grain.repeat.set(2, 1);
-    const wood = new THREE.MeshBasicMaterial({ map: grain, color: 0xffffff });
-    const addBoard = (name, w, h, d, x, y, z, mat = wood) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      mesh.name = name;
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.casework.add(mesh);
-      return mesh;
+    const wood = (color) => new THREE.MeshBasicMaterial({ map: grain, color });
+    const faces = [wood(0xb3a18b), wood(0xb3a18b), wood(0xffffff), wood(0x79644e), wood(0xdcc6a7), wood(0x8c765c)];
+    const trim = wood(0xe2c8a4);
+    const box = (parent, w, h, d, material, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.position.set(x, y, z);
+      parent.add(m);
+      return m;
     };
-    // Width spans the desktop view; leave the back open so the chosen room artwork stays visible.
-    const width = 58;
-    const backZ = BACK_Z - 0.5;
-    const centerY = BASE_Y + ROW_SPACING * 0.48;
-    for (const x of [-width / 2, width / 2]) {
-      addBoard('bookcase upright', 1.05, ROW_SPACING * 3.05, 18.5, x, centerY, backZ + 8.5);
-      // A narrow lighter front edge catches the room light like finished timber.
-      addBoard('upright edge', 0.14, ROW_SPACING * 3.0, 0.28, x, centerY, backZ + 18.0, wood);
-    }
-    for (let level = -1; level <= 2; level++) {
-      const y = BASE_Y + level * ROW_SPACING;
-      addBoard('bookcase shelf', width, 1.35, 19.0, 0, y - 0.675, (BACK_Z + FRONT_Z) / 2, wood);
-      addBoard('shelf front lip', width, 0.55, 0.38, 0, y - 0.72, FRONT_Z - 0.12, wood);
-    }
-    addBoard('art shelf', 48, 1.1, 18.5, 0, BASE_Y - 0.55, (BACK_Z + FRONT_Z) / 2, wood);
-    this.casework.position.x = this.app.cameraBase ? this.app.cameraBase.x : 0;
-    this.casework.visible = true;
+    // Reuse a small set of physical shelf segments as the collection scrolls.
+    this.caseSegments = Array.from({ length: 19 }, () => {
+      const g = new THREE.Group(), board = new THREE.Group();
+      this.casework.add(g);
+      g.add(board);
+      box(board, 1, 1.35, FRONT_Z - BACK_Z, faces, 0, -0.675, (BACK_Z + FRONT_Z) / 2);
+      box(board, 1, 0.28, 0.45, trim, 0, -0.38, FRONT_Z);
+      const posts = [-1, 1].map(() => box(g, 1.1, ROW_SPACING, FRONT_Z - BACK_Z, faces, 0, ROW_SPACING / 2, (BACK_Z + FRONT_Z) / 2));
+      return { g, board, posts };
+    });
+  }
+
+  get caseWidth() {
+    const { camera, cameraBase, width, height, shelfZoom } = this.app;
+    const span = 2 * Math.tan(camera.fov * Math.PI / 360) * (cameraBase.z - SHELF_Z) * width / height / (shelfZoom || 1);
+    return Math.max(40, span - 4);
+  }
+
+  updateCasework() {
+    const width = this.caseWidth;
+    const middle = Math.floor(this.rowPos);
+    this.casework.visible = !this.app.reader.isOpen;
+    this.caseSegments.forEach(({ g, board, posts }, k) => {
+      const ri = middle + k - 9;
+      const y = BASE_Y + (this.rowPos - ri) * this.rowSpacing;
+      g.visible = this.mode === 'case' ? ri >= 0 && ri <= this.rows.length : ri === 0 || ri === -1;
+      g.position.y = y;
+      board.scale.x = width;
+      posts[0].position.x = -width / 2;
+      posts[1].position.x = width / 2;
+    });
   }
 
   // the current row's state, under the names the rest of the app has always used
@@ -288,7 +301,9 @@ export class Shelf {
     const want = [];
     for (let ri = 0; ri < this.rows.length; ri++) {
       const row = this.rows[ri];
-      const near = Math.abs(ri - this.r) <= 1 ? (ri === this.r ? BUILD_NEAR : BUILD_NEAR / 2) : -1;
+      const zoom = this.app.shelfZoom || 1;
+      const nearbyRow = Math.abs(ri - this.rowPos) <= this.visibleRows;
+      const near = nearbyRow ? (ri === this.r ? Math.min(30, BUILD_NEAR / zoom) : Math.min(24, BUILD_NEAR / zoom)) : -1;
       row.entries.forEach((e, i) => {
         const dist = Math.abs(i - row.p) + (ri === this.r ? 0 : 4);
         if (keep.has(e) || dist <= near) {
@@ -297,7 +312,7 @@ export class Shelf {
       });
     }
     want.sort((a, b) => a.dist - b.dist);
-    for (const w of want.slice(0, BUILD_PER_FRAME)) this.buildModel(w.e);
+    for (const w of want.slice(0, this.app.shelfZoom < 0.85 ? 6 : BUILD_PER_FRAME)) this.buildModel(w.e);
     return want.length > 0;
   }
 
@@ -811,6 +826,7 @@ export class Shelf {
       this.reorderLifted();
       moving = true;
     }
+    this.updateCasework();
     for (let ri = 0; ri < this.rows.length; ri++) if (this.updateRow(this.rows[ri], ri, dt)) moving = true;
     if (this.manageBuilt()) moving = true;
     // arranged books glide in from where they stood
@@ -830,6 +846,12 @@ export class Shelf {
     if (this.app.stage) this.app.stage.rushing = dt > 0 && gone > 4 * dt;
     this.layBoxes(moving);
     return moving || this.dragging;
+  }
+
+  get visibleRows() {
+    const { camera, cameraBase, shelfZoom } = this.app;
+    const half = Math.tan(camera.fov * Math.PI / 360) * (cameraBase.z - SHELF_Z) / (shelfZoom || 1);
+    return Math.min(8, Math.max(1, Math.ceil((half + ROW_SPACING / 2) / ROW_SPACING)));
   }
 
   /**
@@ -918,7 +940,8 @@ export class Shelf {
     const app = this.app;
     const caseMoving = this.rowDragging || Math.abs(this.rowPos - this.r) > 0.02;
     const below = app.reader && app.reader.isOpen ? 0.55 : caseMoving || app.width > app.height ? 1.7 : 0.55;
-    const visible = rel > -0.55 && rel < below;
+    const overview = this.mode === 'case' && !app.reader.isOpen && app.shelfZoom < 0.9;
+    const visible = overview ? Math.abs(rel) <= this.visibleRows : rel > -0.55 && rel < below;
     this.updateDeco(row, rowY, visible);
     if (!n) return false;
     let moving = false;
@@ -981,7 +1004,11 @@ export class Shelf {
     const i0 = Math.floor(pc);
     const i1 = Math.min(n - 1, i0 + 1);
     const fr = pc - i0;
-    const cx = centers[i0] + (centers[i1] - centers[i0]) * fr;
+    let cx = centers[i0] + (centers[i1] - centers[i0]) * fr;
+    if (overview) {
+      const half = this.caseWidth / 2 - 1.5;
+      cx = x <= 2 * half ? x / 2 : clamp(cx, half, x - half);
+    }
     const gap = current ? this.openGapWidth * this.openGap : 0;
     const sel = row.selected;
     for (let i = 0; i < n; i++) {

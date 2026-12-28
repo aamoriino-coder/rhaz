@@ -24,6 +24,12 @@
 <div id="backup-reminder" role="status" hidden><span>Back up your growing library</span><button type="button" data-backup>Back up</button><button type="button" data-dismiss aria-label="Dismiss reminder">×</button></div>
 <div id="room-art" aria-hidden="true"></div>
 <canvas id="stage" aria-label="Bookshelf"></canvas>
+<nav id="shelf-view" aria-label="Bookshelf zoom" hidden>
+  <button type="button" id="shelf-zoom-out" aria-label="Zoom out of the shelf">−</button>
+  <input id="shelf-zoom" type="range" min="40" max="135" value="100" aria-label="Shelf zoom">
+  <button type="button" id="shelf-zoom-in" aria-label="Zoom into the shelf">+</button>
+  <button type="button" id="shelf-zoom-reset" aria-label="Reset shelf zoom">100%</button>
+</nav>
 <nav id="book-inspect" aria-label="Inspect selected book" hidden>
   <span id="shelf-progress" aria-live="polite"></span>
   <button type="button" data-turn="-1" title="Turn book left" aria-label="Turn book left">↶</button>
@@ -101,6 +107,7 @@
 </div>
 
 <div class="pop" id="light-pop" aria-label="Light and room" hidden>
+  <button type="button" class="btn" id="lp-standard" aria-pressed="true">Standard room</button>
   <div class="lights" id="lp-lights" role="group" aria-label="Lights"></div>
   <div id="lp-more"></div>
   <details class="sound-controls">
@@ -110,7 +117,7 @@
     <label><span>Fire crackle</span><select data-sound="fire" aria-label="Fire crackle"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
     <label><span>Rain drops</span><select data-sound="rain" aria-label="Rain drops"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
     <label><span>Birdsong</span><select data-sound="birds" aria-label="Birdsong"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
-    <small>Auto follows the matching room light. On lets you mix sounds.</small>
+    <small>Auto follows the matching room light. On lets you mix sounds. Rain recording by ezwa, <a href="https://commons.wikimedia.org/wiki/File:Rain_(1).ogg" target="_blank" rel="noreferrer">public domain</a>.</small>
   </details>
   <div class="line" id="lp-page"><div id="lp-day"></div><button type="button" class="ib toggle" id="lp-dark" data-i="moon" data-n="Dark pages" aria-pressed="false"></button></div>
   <div class="room">

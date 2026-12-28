@@ -1,12 +1,22 @@
-// Procedural room sounds. All audio is synthesized locally with Web Audio.
+// Room sounds. Rain uses a locally bundled public domain field recording.
 const KEY = 'folio.ambience';
-const defaults = () => ({ muted: false, volume: 0.3, fire: 'auto', rain: 'auto', birds: 'auto' });
+const defaults = () => ({ version: 2, muted: false, volume: 0.3, fire: 'auto', rain: 'auto', birds: 'auto' });
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 export class Ambience {
   constructor() {
     this.settings = defaults();
-    try { Object.assign(this.settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved) {
+        Object.assign(this.settings, saved);
+        if (saved.version !== 2) {
+          this.settings.version = 2;
+          if (!this.settings.muted) { this.settings.muted = true; this.settings.standardMuted = true; }
+          this.save();
+        }
+      }
+    } catch {}
     this.room = null;
     this.ctx = null;
     this.tracks = new Map();
@@ -28,6 +38,18 @@ export class Ambience {
     this.save();
     this.sync();
     if (this.wanted()) this.start();
+  }
+  standard() {
+    if (!this.settings.muted) {
+      this.settings.standardMuted = true;
+      this.set('muted', true);
+    }
+  }
+  leaveStandard() {
+    if (this.settings.standardMuted) {
+      this.settings.standardMuted = false;
+      this.set('muted', false);
+    }
   }
   enabled(name) {
     const mode = this.settings[name];
@@ -88,7 +110,9 @@ export class Ambience {
     gain.gain.value = 0;
     gain.connect(this.master);
     const track = { gain };
-    if (name !== 'birds') {
+    if (name === 'rain') {
+      void this.loadRain(track);
+    } else if (name === 'fire') {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noise;
       noise.loop = true;
@@ -103,13 +127,37 @@ export class Ambience {
     }
     this.tracks.set(name, track);
   }
+  async loadRain(track) {
+    try {
+      const response = await fetch(new URL('../assets/sound/rain.ogg', import.meta.url));
+      if (!response.ok) throw Error('Rain recording unavailable');
+      const buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
+      // Blend the end into the beginning, then loop past the blended opening.
+      const fade = Math.min(Math.floor(this.ctx.sampleRate * 2), Math.floor(buffer.length / 4));
+      for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+        const data = buffer.getChannelData(ch);
+        for (let i = 0; i < fade; i++) {
+          const t = i / fade;
+          const j = data.length - fade + i;
+          data[j] = data[j] * (1 - t) + data[i] * t;
+        }
+      }
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = fade / buffer.sampleRate;
+      source.loopEnd = buffer.duration;
+      source.connect(track.gain);
+      source.start();
+      track.noise = source;
+    } catch (error) { console.warn('Rain recording', error); }
+  }
   schedule() {
     if (this.timer || !this.wanted()) return;
     this.timer = setTimeout(() => {
       this.timer = null;
       if (!this.wanted() || this.ctx.state !== 'running') return;
       if (this.enabled('fire') && Math.random() < 0.72) this.burst('fire');
-      if (this.enabled('rain') && Math.random() < 0.65) this.burst('rain');
       if (this.enabled('birds') && Math.random() < 0.16) this.bird();
       this.schedule();
     }, 110 + Math.random() * 260);

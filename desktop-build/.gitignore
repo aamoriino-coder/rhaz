@@ -1,0 +1,12 @@
+/node_modules/
+/release-*/
+/index.html
+/css/
+/js/
+/fonts/
+/icons/
+/assets/
+/vendor/
+/sample/
+/manifest.webmanifest
+/sw.js
